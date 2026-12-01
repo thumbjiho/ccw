@@ -136,6 +136,8 @@
 - 나라 축(사용자 제안, 메타 묶음: Spine · Year · Country): 격자는 세계 지도처럼 나라 자리에 커버를 모아 지역이 덩어리로 보이게, 세 폭 보기 순회는 지역 줄(East Asia, South Asia, Western Europe, Nordic, Eastern Europe, Africa, Middle East, Latin America, North America, Oceania …) 안에서 나라 → 연도 순. 격자 xy 로 움직이지 않는다(사용자: "지역 그룹별로 순회해야지 지도를 xy좌표로 움직이는 방식으로 작동하면 안되거든"). 지금 구조(격자 = c.g, 순회 = META.rings 범주 줄)가 이미 그렇다. 미국 533편은 시대별 줄로 나눌 것. 공동 제작은 첫 번째 나라.
 - 이름: The Criterion Collection World(CCW)(2026-11-12 사용자, 이전 Criterion World). 화면 title·로딩·크레딧·og 를 바꿨고 GitHub 레포도 ccw 로 바꿨다(옛 주소는 GitHub 가 넘겨준다). 주소는 ccw.umjo.me(옛 cc.umjo.me 는 Worker 에 그대로 붙어 있고 index.html 맨 앞 스크립트가 새 주소로 넘긴다). Cloudflare Worker 이름 criterion-world 는 그대로.
 
+- SourDonut 적용 1단계(2026-12-01, sourdonut-header 브랜치): 디자인 시스템 SourDonut(https://github.com/thumbjiho/sourdonut, 공개)의 CSS 를 web/sourdonut/ 에 받아 두고(scripts/sync_sourdonut.sh v0.1.0, 외부 CDN 을 쓰지 않는다) index.html 이 먼저 읽는다. 글자 크기·색·곡선 토큰(--t1… --dim --out)은 이름만 남기고 SourDonut 토큰을 가리킨다. 머리줄의 눈·계정·닫기(sd-iconbtn), 정렬·형식 버튼(sd-select), 검색(sd-search), CC40 칩(sd-chip), 확대·축소 버튼(sd-iconbtn)을 SourDonut 클래스로 바꿨다. 드롭다운 목록(.axlist, 펼침 애니메이션)·툴팁(#tip, #kbd)은 아직 ccw 것. SourDonut 과 다른 곳은 ccw 에서 맞추고 표시했다(검색은 쉴 때 투명, 칩 높이 36px, 세 폭 보기 제목 --t5). 폰 폭은 아직 확인 안 함.
+
 ## 묘사·축별 임베딩(ccw-embeddings 브랜치, 2026-11-13)
 
 사용자 방향: 커버를 글로 자세히 묘사하고, 그 글을 임베딩해 범주 판정과 지도에 쓴다. 판단은 숫자보다 경향으로(사람 라벨에도 실수가 있다).

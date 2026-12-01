@@ -31,12 +31,17 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebSite","name":"The Criterion Collection World","alternateName":"CCW","url":"https://ccw.umjo.me/","description":"Explore all 1,344 Criterion Collection covers on one zoomable map, arranged by color, people, type, composition, medium, country, year and aspect ratio.","inLanguage":["en","ko"]}
 </script>
+<!-- SourDonut 디자인 시스템(web/sourdonut, 버전은 VERSION). scripts/sync_sourdonut.sh 로 받는다 -->
+<link rel="stylesheet" href="sourdonut/tokens.css">
+<link rel="stylesheet" href="sourdonut/components.css">
 <style>
   /* 가변 글자 크기: 폰(390px)의 값과 1440px 의 값을 잇는 직선(clamp 로 위아래를 막는다). 구간마다 끊지 않는다 */
-  :root { --t1: clamp(10px, 9.6px + .095vw, 11.5px); --t2: clamp(11px, 10.6px + .095vw, 12.5px);
-    --t3: clamp(12px, 11.6px + .095vw, 13.5px); --t4: clamp(13px, 12.6px + .095vw, 14.5px);
-    --t5s: clamp(18px, 16.5px + .38vw, 23px); --t5: clamp(22px, 19px + .76vw, 32px); --t6: clamp(24px, 20.3px + .95vw, 36px); }
-  :root { --fg: #ebebeb; --dim: #8a8a8a; --line: #2a2a2a; --out: cubic-bezier(.22,1,.36,1); }
+  /* 값은 SourDonut 토큰(sourdonut/tokens.css)에 있다. 여기서는 ccw 가 쓰던 이름만 잇는다 */
+  :root { --t1: var(--text-1); --t2: var(--text-2); --t3: var(--text-3); --t4: var(--text-4);
+    --t5s: var(--text-5); --t6: var(--text-7);
+    /* 세 폭 보기 제목. SourDonut 에 같은 단계가 없어(text-7 은 24–36px) 원래 값을 둔다 — 단계를 추가할지 정할 것 */
+    --t5: clamp(22px, 19px + .76vw, 32px);
+    --dim: var(--fg-dim); --out: var(--ease-out); }
   * { box-sizing: border-box; }
   /* 라이트 모드: 화면 전체를 반전하고, 커버·사진·로고처럼 원래 색이어야 하는 것만 다시 반전한다.
      격자(WebGL)도 다시 반전하고, 셰이더가 밝은 바탕에 맞게 흐리기·흔적을 바꾼다(uLight) */
@@ -47,8 +52,8 @@
   html.light #hires img.ok.dim { opacity: .4; }
   html.light #hires img.ok.dim.deep { opacity: .16; }
   html, body { margin: 0; height: 100%; background: #000; color: var(--fg);
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; overflow: hidden; }
-  button { font: inherit; }
+    font-family: var(--font); overflow: hidden; }
+  button, input { font: inherit; }
   /* 화면에는 안 보이고 검색엔진·스크린리더만 읽는 제목과 소개(#about) */
   .vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
@@ -67,36 +72,16 @@
     transition: transform .45s var(--out), width .45s var(--out); pointer-events: none; }
   .count { font-size: var(--t2); color: var(--dim); margin-left: auto; transition: opacity .3s; }
   /* 눈: 누르면 기계가 본 흔적이 보인다 */
-  .eye { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--dim); padding: 0;
-    cursor: pointer; display: grid; place-items: center; transition: background .35s var(--out), color .35s var(--out); }
-  .eye:hover { color: var(--fg); background: #1a1a1a; }
-  .eye:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
   .eye svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: butt; overflow: visible; }
   .eye .pupil { fill: currentColor; stroke: none; transform-origin: 12px 12px; transition: transform .45s var(--out); }
   .eye .rays { opacity: 0; transform-origin: 12px 12px; transform: scale(.6); transition: opacity .35s var(--out), transform .5s var(--out); }
-  .eye[aria-pressed="true"] { background: var(--fg); color: #000; }
   .eye[aria-pressed="true"] .pupil { transform: scale(1.55); }
   .eye[aria-pressed="true"] .rays { opacity: 1; transform: none; }
   /* 검색: 평소엔 좁게, 포커스하면 넓어진다 */
-  .search { position: relative; }
+  #search { --search-width: var(--qw, 170px); }
+  /* 동그란 아이콘 버튼은 호버 전 투명(v1.5.1). SourDonut 검색은 쉴 때도 바탕이 있어 여기서 맞춘다 — 시스템 쪽을 고칠지 정할 것 */
+  #search:not(.has-value) #q:not(:focus):not(:hover) { background: transparent; }
   /* 쓰지 않을 때는 돋보기만 있는 동그라미로 접힌다 */
-  #q { width: 36px; height: 36px; border: 0; border-radius: 999px; background: transparent; color: var(--fg); cursor: pointer;
-    font: inherit; font-size: var(--t3); padding: 0 0 0 36px; outline: none; transition: width .45s var(--out), background .2s, padding .45s var(--out); }
-  #q:hover { background: #1a1a1a; }
-  #q::placeholder { color: transparent; transition: color .2s; }
-  .search:focus-within #q::placeholder { color: #666; }
-  .search .icon { position: absolute; left: 10px; top: 10px; width: 16px; height: 16px; pointer-events: none;
-    fill: none; stroke: var(--dim); stroke-width: 1.8; stroke-linecap: butt; transition: stroke .2s; }
-  .search:hover .icon, .search:focus-within .icon { stroke: var(--fg); }
-  #q::-webkit-search-cancel-button { display: none; }
-  .search .clear { position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border: 0; border-radius: 50%;
-    background: transparent; color: var(--dim); font-size: 16px; line-height: 24px; padding: 0; cursor: pointer;
-    transition: color .2s, background .2s; }
-  .search .clear:hover { color: var(--fg); background: #2a2a2a; }
-  .search:not(.has):not(:focus-within) .clear { opacity: 0; pointer-events: none; }
-  .search .clear { transition: color .2s, background .2s, opacity .2s; }
-  #q::placeholder { color: #666; }
-  #q:focus, .search.has #q { width: var(--qw, 170px);   /* 기본은 짧게, 글자가 길어지면 늘어난다(fitQ, 최대 360) */ background: #1a1a1a; padding-right: 36px; cursor: text; }
   #results { position: absolute; right: 0; top: 44px; width: 340px; margin: 0; padding: 6px; list-style: none;
     background: #0e0e0e; border: 1px solid var(--line); border-radius: 14px; z-index: 40;
     opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity .2s var(--out), transform .25s var(--out); }
@@ -109,12 +94,11 @@
   #results .none { height: 120px; display: flex; align-items: center; justify-content: center; text-align: center;
     color: var(--dim); font-size: var(--t3); cursor: default; }
   /* 닫기는 세 폭 보기에서만. 숨어 있을 때는 폭을 접어 검색이 오른쪽 끝에 붙는다(줄이 맞게) */
-  .close { border: 0; background: transparent; color: var(--fg); width: 0; margin-left: -8px; height: 36px; border-radius: 50%;
-    cursor: pointer; display: grid; place-items: center; padding: 0; opacity: 0; pointer-events: none; transform: scale(.6); overflow: hidden; flex: none;
-    transition: opacity .3s var(--out), transform .4s var(--out), width .4s var(--out), margin .4s var(--out), background .2s; }
-  body.tri-open .close { opacity: 1; pointer-events: auto; transform: none; width: 36px; margin-left: 0; }
-  .close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: butt; }
-  body.tri-open .close:hover { background: #1a1a1a; transform: rotate(90deg); }
+  #close { color: var(--fg); width: 0; margin-left: -8px; opacity: 0; pointer-events: none; transform: scale(.6); overflow: hidden;
+    transition: opacity .3s var(--out), transform .4s var(--out), width .4s var(--out), margin .4s var(--out), background var(--dur-2) var(--ease-out); }
+  body.tri-open #close { opacity: 1; pointer-events: auto; transform: none; width: var(--h-m); margin-left: 0; }
+  body.tri-open #close:hover { transform: rotate(90deg); }
+  #close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: butt; }
   body.tri-open .count { opacity: 0; }
 
   /* 격자: 캔버스 한 장 */
@@ -247,12 +231,8 @@
   .chips button.on .cnt { color: #555; }
   /* 계정: 검색 옆 사람 아이콘(Lucide user). 로그인(Supabase, Google·Apple)은 준비 중, 지금은 이 기기에 저장 */
   .acctmenu { position: relative; flex: none; }
-  .acct { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--dim); display: grid; place-items: center; padding: 0; cursor: pointer;
-    transition: color .2s, background .2s; }
-  .acct:hover, .acctmenu.open .acct { color: var(--fg); background: #1a1a1a; }
-  .acct:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .acctmenu.open .acct { color: var(--fg); background: var(--hover-layer); }
   .acct > svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: butt; stroke-linejoin: miter; }
-  .acct { position: relative; }
   .acct.in { color: var(--fg); }
   .axlist .note b { display: block; color: var(--fg); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .axlist button[disabled] { cursor: default; }
@@ -262,8 +242,8 @@
   .av { display: inline-block; flex: none; border-radius: 50%; overflow: hidden; }
   .av svg, .av img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .acct .av { width: 26px; height: 26px; }
-  .acct.in { background: transparent; }
-  .acct.in:hover, .acctmenu.open .acct.in { background: #1a1a1a; }
+  .acct.in:not(:hover) { background: transparent; }
+  .acctmenu.open .acct.in { background: var(--hover-layer); }
   .axlist .who { display: flex; align-items: center; gap: 12px; padding: 8px 10px 10px; text-align: left; }
   .axlist .who .av { width: 36px; height: 36px; }
   .axlist .who b { display: block; color: var(--fg); font-weight: 400; font-size: var(--t3); }
@@ -473,9 +453,8 @@
   /* 첫 로딩 */
   /* 자유 배치 이름표: 덩어리 위 가운데, 커버 위에 얹혀도 읽히게 */
   /* 줌 버튼: 격자 오른쪽 아래. 세 폭 보기에서는 숨긴다 */
-  #zoom { position: fixed; right: 32px; bottom: 66px; z-index: 30; display: flex; flex-direction: row; gap: 2px; background: #111; border-radius: 999px; padding: 4px; transition: opacity .3s; }
-  #zoom button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--dim); font-size: 17px; line-height: 1; cursor: pointer; padding: 0; }
-  #zoom button:hover { background: #222; color: var(--fg); }
+  #zoom { position: fixed; right: 32px; bottom: 66px; z-index: 30; display: flex; flex-direction: row; gap: var(--sp-2); background: var(--surface); border-radius: var(--r-pill); padding: var(--sp-4); transition: opacity .3s; }
+  #zoom .sd-iconbtn { width: var(--h-xs); height: var(--h-xs); }
   body.tri-open #zoom { opacity: 0; pointer-events: none; }
   #stage { overflow: hidden; }
   /* 글자 선택(하이라이트)·길게 누르기 메뉴 금지. 입력칸만 예외 */
@@ -499,13 +478,7 @@
   /* 필터 칩: 묶지 않고 하나씩 켜고 끄는 알약. 정렬(축) 드롭다운 바로 오른쪽 */
   .chips { display: flex; align-items: center; gap: 8px; }
   .chips .sep { width: 6px; }
-  .chips button { height: 36px; padding: 0 15px; border: 1px solid #2a2a2a; border-radius: 999px; background: transparent; color: var(--dim);
-    font-size: var(--t3); white-space: nowrap; cursor: pointer;
-    transition: color .3s var(--out), background .3s var(--out), border-color .3s var(--out), transform .35s cubic-bezier(.34,1.56,.64,1); }
-  .chips button:hover:not(.on) { color: var(--fg); border-color: #555; }
-  .chips button:active { transform: scale(.94); }
-  .chips button.on { background: var(--fg); border-color: var(--fg); color: #000; }
-  .chips button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .fmt .sd-chip { height: var(--h-m); }   /* SourDonut 칩은 32px. 머리줄 36px 에 맞춘다 */
   body.tri-open .fmt { opacity: 0; pointer-events: none; }
   .fmt { transition: opacity .3s; flex: none; }
   /* 형식(4K · Blu-ray · DVD) 멀티셀렉트 드롭다운: 정렬 드롭다운과 같은 결. 골라도 닫지 않는다.
@@ -583,9 +556,6 @@
   header.measure #axes { overflow: visible; }
   .count { white-space: nowrap; }
   body.axcompact .axmenu { display: block; }   /* 개수(.count margin-left auto)가 검색·닫기를 오른쪽 끝으로 민다 */
-  .axbtn { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px 0 16px; border: 0; border-radius: 999px;
-    background: #111; color: var(--fg); font: inherit; font-size: var(--t3); cursor: pointer; white-space: nowrap; }
-  .axbtn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
   .axbtn svg.li { width: 15px; height: 15px; flex: none; margin-right: -2px; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: butt; stroke-linejoin: miter; }
   .axbtn svg.chev { width: 10px; height: 10px; fill: none; stroke: var(--dim); stroke-width: 1.6; stroke-linecap: butt; stroke-linejoin: miter;
     transition: transform .3s var(--out); }
@@ -607,7 +577,7 @@
     transition-delay: calc(60ms + var(--i, 0) * 32ms), calc(60ms + var(--i, 0) * 32ms), calc(60ms + var(--i, 0) * 32ms), 0s, 0s; }
   .axbtn { transition: transform .35s cubic-bezier(.34,1.56,.64,1), background .3s var(--out); }
   .axbtn:active { transform: scale(.95); }
-  .open > .axbtn { background: #1c1c1c; }
+  .open > .axbtn { background: var(--surface-hover); }
   .axlist .sep { height: 1px; margin: 4px 10px; background: #333; }
   /* 정렬 목록 항목 앞 아이콘(Lucide, ISC): 글자와 같은 색, 얇은 선 */
   .axlist button { display: flex; align-items: center; gap: 10px; }
@@ -657,7 +627,7 @@
     .search.has:not(:focus-within) .icon { stroke: #000; }
     .search:not(:focus-within) .clear { opacity: 0; pointer-events: none; }
     #results { width: 100%; }
-    body.tri-open .close { margin-left: 0; }
+    body.tri-open #close { margin-left: 0; }
 
     /* 크레딧: 가운데 정렬. 위는 Inspired by … 와 Not affiliated … 를 살짝 띄워 한 줄(폭이 모자라면 두 줄), 맨 아래는 이름 · 버전 */
     #stage { top: 60px; left: 16px; right: 16px; bottom: calc(118px + env(safe-area-inset-bottom)); }
@@ -703,7 +673,7 @@
   <p>Not affiliated with The Criterion Collection. Inspired by Poster World by EPFL+ECAL Lab.</p>
 </div>
 <header>
-  <button class="eye" id="eye" aria-pressed="false" aria-label="Machine view" data-key="space" data-tip="Machine view">
+  <button class="eye sd-iconbtn is-m" id="eye" aria-pressed="false" aria-label="Machine view" data-key="space" data-tip="Machine view">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <g class="rays"><path d="M12 2.2v2.3M4.6 5.2l1.6 1.6M19.4 5.2l-1.6 1.6M12 21.8v-2.3M4.6 18.8l1.6-1.6M19.4 18.8l-1.6-1.6"/></g>
       <path class="lid" d="M2.5 12s3.6-6 9.5-6 9.5 6 9.5 6-3.6 6-9.5 6-9.5-6-9.5-6z"/>
@@ -712,12 +682,12 @@
   </button>
   <div class="group" id="axes" role="group" aria-label="Axes"></div>
   <div class="axmenu" id="axmenu">
-    <button class="axbtn" id="axbtn" aria-haspopup="true" aria-expanded="false" aria-controls="axlist"><svg class="li" id="axicon" viewBox="0 0 24 24" aria-hidden="true"></svg><span id="axcur"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button>
+    <button class="axbtn sd-select" id="axbtn" aria-haspopup="true" aria-expanded="false" aria-controls="axlist"><svg class="li" id="axicon" viewBox="0 0 24 24" aria-hidden="true"></svg><span id="axcur"></span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button>
     <div class="axlist" id="axlist" role="menu" aria-label="Axes"></div>
   </div>
   <div class="fltmenu" id="fltmenu">
     <div class="fltwrap">
-      <button class="axbtn" id="fltbtn" aria-haspopup="true" aria-expanded="false" aria-controls="fltlist"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/></svg><span id="fltcur">Format</span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button>
+      <button class="axbtn sd-select" id="fltbtn" aria-haspopup="true" aria-expanded="false" aria-controls="fltlist"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/></svg><span id="fltcur">Format</span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button>
       <i class="vsep" aria-hidden="true"></i>
       <button class="fltx" id="fltx" aria-label="Clear format filter" data-tip="Clear"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
     </div>
@@ -725,20 +695,20 @@
   </div>
   <div class="chips fmt" id="fmt" role="group" aria-label="Filter"></div>
   <div class="count" id="count"></div>
-  <div class="search" id="search">
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2 20 20"/></svg>
-    <input id="q" type="search" placeholder="Search" data-key="f" data-tip="Search" autocomplete="off" spellcheck="false" aria-label="Search by title, director, year, country, object">
-    <button class="clear" id="qClear" aria-label="Clear search" data-key="esc" data-tip="Clear">×</button>
+  <div class="search sd-search" id="search">
+    <svg class="icon sd-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2 20 20"/></svg>
+    <input id="q" class="sd-search__input" type="search" placeholder="Search" data-key="f" data-tip="Search" autocomplete="off" spellcheck="false" aria-label="Search by title, director, year, country, object">
+    <button class="clear sd-search__clear" id="qClear" aria-label="Clear search" data-key="esc" data-tip="Clear"><svg class="sd-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/></svg></button>
     <ol id="results" role="listbox"></ol>
   </div>
   <div class="acctmenu" id="acctmenu">
-    <button class="acct" id="acct" aria-label="Account" aria-haspopup="true" aria-expanded="false" aria-controls="acctlist" data-tip="Account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></button>
+    <button class="acct sd-iconbtn is-m" id="acct" aria-label="Account" aria-haspopup="true" aria-expanded="false" aria-controls="acctlist" data-tip="Account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></button>
     <div class="axlist" id="acctlist" role="menu" aria-label="Account"></div>
   </div>
-  <button class="close" id="close" aria-label="Close" data-key="esc" data-tip="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
+  <button class="close sd-iconbtn is-m" id="close" aria-label="Close" data-key="esc" data-tip="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
 </header>
 <div id="stage"><div id="mineEmpty"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 2.6"/></svg><div>Nothing marked yet</div><div class="s">Open a cover and set its status to see it here.</div></div><div id="reticle"></div><canvas id="grid" tabindex="0" aria-label="Cover grid. Arrow keys move, Enter opens"></canvas></div>
-<div id="zoom"><button id="zoomIn" aria-label="Zoom in" data-key="+" data-tip="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out" data-key="−" data-tip="Zoom out">−</button></div>
+<div id="zoom"><button class="sd-iconbtn" id="zoomIn" aria-label="Zoom in" data-key="+" data-tip="Zoom in"><svg class="sd-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button class="sd-iconbtn" id="zoomOut" aria-label="Zoom out" data-key="−" data-tip="Zoom out"><svg class="sd-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12h13"/></svg></button></div>
 <footer>
   <div class="k">Arranged by</div>
   <div class="v" id="gridName"></div>
@@ -2970,7 +2940,7 @@ let hits = [], hitOn = 0;
 function runSearch() {
   fitQ();
   const q = fold(qEl.value).trim();
-  searchEl.classList.toggle('has', !!q);
+  searchEl.classList.toggle('has', !!q); searchEl.classList.toggle('has-value', !!q);
   if (!q) { hits = []; G.highlight(null); renderResults(); setCount(); return; }
   const toks = q.split(/\s+/);
   const scored = [];
@@ -3025,7 +2995,7 @@ var fmtMatch = null;
   const sync = () => {
     document.querySelectorAll('#fmt button, #fltlist button').forEach(b => {
       const o = on.has(b.dataset.k);
-      b.classList.toggle('on', o); b.setAttribute(b.closest('#fltlist') ? 'aria-checked' : 'aria-pressed', o);
+      b.classList.toggle(b.closest('#fltlist') ? 'on' : 'is-on', o); b.setAttribute(b.closest('#fltlist') ? 'aria-checked' : 'aria-pressed', o);
     });
     const picked = F.filter(x => x[2] === 'f' && on.has(x[0])).map(x => x[1]);
     cur.textContent = picked.length ? picked.join(', ') : tr('Format');
@@ -3038,7 +3008,7 @@ var fmtMatch = null;
     b.textContent = label; b.dataset.k = k;
     if (g === 'f') { b.setAttribute('role', 'menuitemcheckbox'); b.setAttribute('aria-checked', 'false'); list.appendChild(b); }
     else {
-      b.dataset.tip = tipText; b.setAttribute('aria-pressed', 'false'); el.appendChild(b);
+      b.className = 'sd-chip'; b.dataset.tip = tipText; b.setAttribute('aria-pressed', 'false'); el.appendChild(b);
       const m = document.createElement('button');   // 폰에서는 칩 대신 Format 목록 안에
       m.textContent = label; m.dataset.k = k; m.className = 'ph'; m.setAttribute('role', 'menuitemcheckbox'); m.setAttribute('aria-checked', 'false');
       m.addEventListener('click', () => toggle(k)); list.appendChild(m);
